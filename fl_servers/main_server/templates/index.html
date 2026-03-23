@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Main Server — FL Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#080c10;--bg2:#0d1117;--bg3:#111820;--border:#1e2d3d;--border2:#243447;
+  --text:#c9d4e0;--dim:#4a6070;--amber:#f59e0b;--amber-dim:#78500a;--amber-glow:rgba(245,158,11,.12);
+  --green:#4ade80;--green-dim:#0a3320;--green-glow:rgba(74,222,128,.12);
+  --purple:#a78bfa;--purple-dim:#3b2f6b;--purple-glow:rgba(167,139,250,.1);--red:#f87171;--blue:#38bdf8;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'JetBrains Mono',monospace;background:var(--bg);color:var(--text);min-height:100vh}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(30,45,61,.2) 1px,transparent 1px),linear-gradient(90deg,rgba(30,45,61,.2) 1px,transparent 1px);background-size:40px 40px}
+.wrap{position:relative;z-index:1;max-width:960px;margin:0 auto;padding:0 24px 60px}
+
+header{padding:28px 0 22px;border-bottom:1px solid var(--border);margin-bottom:28px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px}
+.h-left h1{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:#fff}
+.h-left h1 span{color:var(--amber)}
+.h-left p{font-size:10px;color:var(--dim);margin-top:4px;letter-spacing:.1em;text-transform:uppercase}
+.h-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.env-badge{font-size:10px;padding:4px 12px;border-radius:4px;background:var(--amber-glow);border:1px solid var(--amber-dim);color:var(--amber);letter-spacing:.06em}
+
+/* ── Version badge ── */
+.ver-badge{display:flex;flex-direction:column;align-items:center;padding:8px 18px;
+  border-radius:8px;background:var(--bg3);border:2px solid var(--purple-dim);min-width:90px;text-align:center}
+.ver-badge .vl{font-size:9px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.ver-badge .vn{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:#fff;line-height:1;transition:color .3s}
+.ver-badge .vn.bump{animation:vbump .55s ease;color:var(--purple)}
+.ver-badge .vs{font-size:9px;color:var(--dim);margin-top:2px}
+@keyframes vbump{0%,100%{transform:scale(1)}35%{transform:scale(1.35);color:var(--purple)}}
+
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:18px}
+.card-head{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700}
+.card-body{padding:18px;display:flex;flex-direction:column;gap:14px}
+.sec{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px}
+
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.met{background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:10px 12px;text-align:center}
+.met .ml{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px}
+.met .mv{font-family:'Syne',sans-serif;font-size:19px;font-weight:700;color:#fff}
+.met .mv.a{color:var(--amber)} .met .mv.p{color:var(--purple)}
+
+.split-tbl{width:100%;border-collapse:collapse;font-size:11px}
+.split-tbl th{color:var(--dim);text-align:left;padding:5px 8px;border-bottom:1px solid var(--border);font-weight:400;letter-spacing:.06em}
+.split-tbl td{padding:6px 8px;border-bottom:1px solid var(--border)}
+.split-tbl td:first-child{color:var(--amber)} .split-tbl tr:last-child td{border-bottom:none}
+
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:6px;border:1px solid;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;letter-spacing:.04em}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn-a{background:var(--amber-glow);border-color:var(--amber-dim);color:var(--amber)}
+.btn-a:not(:disabled):hover{background:rgba(245,158,11,.2);border-color:var(--amber);box-shadow:0 0 12px rgba(245,158,11,.15)}
+
+.log-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.log-head{background:var(--bg3);border-bottom:1px solid var(--border);padding:9px 14px;display:flex;align-items:center;justify-content:space-between}
+.log-head-left{display:flex;align-items:center;gap:8px}
+.dots{display:flex;gap:5px} .dot{width:9px;height:9px;border-radius:50%}
+.log-lbl{font-size:10px;color:var(--dim);margin-left:4px}
+.log-clear{font-size:9px;color:var(--dim);cursor:pointer;padding:2px 8px;border-radius:3px;border:1px solid var(--border2);background:transparent}
+.log-clear:hover{color:var(--text);border-color:var(--border)}
+.log-body{padding:12px 16px;height:240px;overflow-y:auto;font-size:11px;line-height:1.75;scrollbar-width:thin;scrollbar-color:var(--border2) transparent}
+.log-body::-webkit-scrollbar{width:3px} .log-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.ll{display:block;padding:1px 0}
+.ll.info{color:var(--text)} .ll.success{color:var(--green)} .ll.metric{color:var(--amber)}
+.ll.data{color:#7e9ab5} .ll.warn{color:#fb923c} .ll.error{color:var(--red)} .ll.divider{color:var(--dim)}
+
+.pill{font-size:10px;padding:2px 8px;border-radius:10px;border:1px solid;letter-spacing:.05em}
+.pill.pending{border-color:var(--border2);color:var(--dim)}
+.pill.running{border-color:var(--amber-dim);color:var(--amber);background:var(--amber-glow)}
+.pill.done{border-color:var(--green-dim);color:var(--green);background:var(--green-glow)}
+
+/* ── Version chain visual ── */
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 0}
+.chain-item{display:flex;align-items:center;gap:6px}
+.chain-ver{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;
+  padding:4px 10px;border-radius:5px;border:1px solid;white-space:nowrap}
+.chain-ver.initial{border-color:var(--amber-dim);color:var(--amber);background:var(--amber-glow)}
+.chain-ver.agg{border-color:var(--purple-dim);color:var(--purple);background:var(--purple-glow)}
+.chain-ver.latest{border-color:var(--green-dim);color:var(--green);background:var(--green-glow);box-shadow:0 0 8px rgba(74,222,128,.2)}
+.chain-arrow{color:var(--dim);font-size:12px}
+.chain-from{font-size:9px;color:var(--dim);margin-top:2px;text-align:center}
+
+/* ── History table ── */
+.hist-tbl{width:100%;border-collapse:collapse;font-size:11px}
+.hist-tbl th{color:var(--dim);text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);font-weight:400;letter-spacing:.06em;text-transform:uppercase;font-size:10px}
+.hist-tbl td{padding:8px 10px;border-bottom:1px solid var(--border)}
+.hist-tbl tr:last-child td{border-bottom:none}
+.hist-tbl tr.hl td{background:var(--purple-glow)}
+.hist-tbl td.ver{color:var(--purple);font-family:'Syne',sans-serif;font-weight:700;font-size:13px}
+.hist-tbl td.init{color:var(--amber)}
+.hist-tbl td.from{font-size:10px}
+
+.spinner{display:inline-block;width:9px;height:9px;border:2px solid transparent;border-top-color:currentColor;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="h-left">
+    <h1><span>Main</span> Server — Environment 1</h1>
+    <p>Federated Learning · Company Bankruptcy Prediction · Port 8000</p>
+  </div>
+  <div class="h-right">
+    <span class="env-badge">ENV 1 · PORT 8000</span>
+    <div class="ver-badge">
+      <div class="vl">Model Ver.</div>
+      <div class="vn" id="ver-num">—</div>
+      <div class="vs" id="ver-sub">not trained</div>
+    </div>
+  </div>
+</header>
+
+<!-- Version chain — shown first, always visible after training -->
+<div class="card" id="chain-card" style="display:none">
+  <div class="card-head"><div class="card-title">Model Version Chain</div><span class="pill running" id="chain-pill">LIVE</span></div>
+  <div class="card-body">
+    <div class="sec">Each company submission immediately merges with the current live model and bumps the version</div>
+    <div class="chain" id="chain-row"></div>
+    <div>
+      <div class="sec">Average Metrics — All Aggregation Rounds</div>
+      <div class="metrics">
+        <div class="met"><div class="ml">Avg Accuracy</div><div class="mv p" id="avg-acc">—</div></div>
+        <div class="met"><div class="ml">Avg Precision</div><div class="mv" id="avg-prec">—</div></div>
+        <div class="met"><div class="ml">Avg Recall</div><div class="mv" id="avg-rec">—</div></div>
+        <div class="met"><div class="ml">Avg F1 Score</div><div class="mv" id="avg-f1">—</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="sec">Latest Aggregated Metrics</div>
+      <div class="metrics">
+        <div class="met"><div class="ml">Accuracy</div><div class="mv p" id="v2-acc">—</div></div>
+        <div class="met"><div class="ml">Precision</div><div class="mv" id="v2-prec">—</div></div>
+        <div class="met"><div class="ml">Recall</div><div class="mv" id="v2-rec">—</div></div>
+        <div class="met"><div class="ml">F1 Score</div><div class="mv" id="v2-f1">—</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Step 1 & 2 -->
+<div class="card">
+  <div class="card-head">
+    <div class="card-title">Step 1 &amp; 2 — Split Dataset &amp; Train Main Model</div>
+    <span class="pill running" id="s1-pill">AUTO-RUNNING</span>
+  </div>
+  <div class="card-body">
+    <div style="font-size:11px;color:var(--dim)">
+      ⚡ Runs automatically on server startup — no action needed.
+    </div>
+    <div id="split-block" style="display:none">
+      <div class="sec">Data Split Summary</div>
+      <table class="split-tbl">
+        <thead><tr><th>Set</th><th>Purpose</th><th>Train</th><th>Test</th><th>C0</th><th>C1</th></tr></thead>
+        <tbody id="split-tbody"></tbody>
+      </table>
+    </div>
+    <div>
+      <div class="sec">Main Model Metrics (Set-1 Test) — v1</div>
+      <div class="metrics">
+        <div class="met"><div class="ml">Accuracy</div><div class="mv a" id="mm-acc">—</div></div>
+        <div class="met"><div class="ml">Precision</div><div class="mv" id="mm-prec">—</div></div>
+        <div class="met"><div class="ml">Recall</div><div class="mv" id="mm-rec">—</div></div>
+        <div class="met"><div class="ml">F1 Score</div><div class="mv" id="mm-f1">—</div></div>
+      </div>
+    </div>
+    <div class="log-wrap">
+      <div class="log-head">
+        <div class="log-head-left">
+          <div class="dots"><div class="dot" style="background:#f87171"></div><div class="dot" style="background:#fbbf24"></div><div class="dot" style="background:#4ade80"></div></div>
+          <span class="log-lbl">main_server.log</span>
+        </div>
+      </div>
+      <div class="log-body" id="log-main"><span class="ll data">Waiting to start...</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- FedAvg log — persistent, never cleared -->
+<div class="card" style="border-color:var(--purple-dim)">
+  <div class="card-head" style="background:var(--purple-glow)">
+    <div class="card-title" style="color:var(--purple)">FedAvg Log — Auto-triggered on every submission</div>
+    <span class="pill pending" id="agg-pill">IDLE</span>
+  </div>
+  <div class="card-body">
+    <div class="log-wrap">
+      <div class="log-head">
+        <div class="log-head-left">
+          <div class="dots"><div class="dot" style="background:#a78bfa"></div><div class="dot" style="background:#a78bfa"></div><div class="dot" style="background:#a78bfa"></div></div>
+          <span class="log-lbl">fedavg.log — all rounds</span>
+        </div>
+        <button class="log-clear" onclick="document.getElementById('log-agg').innerHTML=''">clear</button>
+      </div>
+      <div class="log-body" id="log-agg"><span class="ll data">Waiting for company submissions...</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- History table -->
+<div class="card" id="hist-card" style="display:none">
+  <div class="card-head"><div class="card-title">Aggregation History — All Rounds</div></div>
+  <div class="card-body">
+    <table class="hist-tbl">
+      <thead><tr><th>Version</th><th>From</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead>
+      <tbody id="hist-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+</div>
+<script>
+let lastVersion = 0;
+
+function streamLog(ch, domId, onDone) {
+  const el = document.getElementById(domId);
+  const es = new EventSource(`/stream/${ch}`);
+  es.onmessage = e => {
+    const d = JSON.parse(e.data);
+    if (d.msg==='__PING__') return;
+    if (d.msg==='__DONE__') { es.close(); if(onDone) onDone(); return; }
+    const s=document.createElement('span'); s.className=`ll ${d.kind}`; s.textContent=d.msg;
+    el.appendChild(s); el.appendChild(document.createElement('br')); el.scrollTop=el.scrollHeight;
+  };
+  es.onerror=()=>es.close();
+}
+
+function setPill(id,st,lbl){
+  const el=document.getElementById(id); el.className=`pill ${st}`;
+  el.textContent=lbl||(st==='running'?'RUNNING':st==='done'?'DONE ✓':'PENDING');
+}
+
+function bumpVer(ver, history) {
+  const vn=document.getElementById('ver-num');
+  const vs=document.getElementById('ver-sub');
+  vn.textContent=`v${ver}`;
+  if(ver===1) vs.textContent='initial training';
+  else vs.textContent=`${ver-1} aggregation${ver>2?'s':''}`;
+  if(ver!==lastVersion){ vn.classList.remove('bump'); void vn.offsetWidth; vn.classList.add('bump'); lastVersion=ver; }
+
+  // Rebuild chain
+  if(history && history.length>0){
+    document.getElementById('chain-card').style.display='block';
+    const row=document.getElementById('chain-row');
+    row.innerHTML='';
+    history.forEach((h,i)=>{
+      const cls = i===history.length-1 ? 'latest' : (h.version===1?'initial':'agg');
+      if(i>0){ const arr=document.createElement('span'); arr.className='chain-arrow'; arr.textContent='→'; row.appendChild(arr); }
+      const wrap=document.createElement('div'); wrap.className='chain-item';
+      wrap.innerHTML=`<div><div class="chain-ver ${cls}">v${h.version}</div><div class="chain-from">${h.from||''}</div></div>`;
+      row.appendChild(wrap);
+    });
+  }
+}
+
+function refreshStatus() {
+  fetch('/api/status').then(r=>r.json()).then(s=>{
+    if(s.main_trained){
+      setPill('s1-pill','done');
+      if(s.main_acc)  document.getElementById('mm-acc').textContent  = s.main_acc;
+      if(s.main_prec) document.getElementById('mm-prec').textContent = s.main_prec;
+      if(s.main_rec)  document.getElementById('mm-rec').textContent  = s.main_rec;
+      if(s.main_f1)   document.getElementById('mm-f1').textContent   = s.main_f1;
+    }
+
+    if(s.aggregating) setPill('agg-pill','running','AGGREGATING');
+
+    // Always rebuild chain and metrics from full history — no version comparison needed
+    if(s.history && s.history.length > 0){
+      bumpVer(s.model_version, s.history);
+
+      // Latest aggregated metrics = last agg entry
+      const aggEntries = s.history.filter(h => h.version > 1);
+      if(aggEntries.length > 0){
+        const latest = aggEntries[aggEntries.length - 1];
+        document.getElementById('v2-acc').textContent  = latest.acc;
+        document.getElementById('v2-prec').textContent = latest.prec;
+        document.getElementById('v2-rec').textContent  = latest.rec;
+        document.getElementById('v2-f1').textContent   = latest.f1;
+        setPill('agg-pill','done','DONE ✓');
+
+        // Average across all aggregation rounds
+        const avg = k => Math.round(aggEntries.reduce((s,h)=>s+h[k],0)/aggEntries.length*10000)/10000;
+        document.getElementById('avg-acc').textContent  = avg('acc');
+        document.getElementById('avg-prec').textContent = avg('prec');
+        document.getElementById('avg-rec').textContent  = avg('rec');
+        document.getElementById('avg-f1').textContent   = avg('f1');
+      }
+
+      // Rebuild history table
+      document.getElementById('hist-card').style.display='block';
+      const tb=document.getElementById('hist-tbody'); tb.innerHTML='';
+      [...s.history].reverse().forEach((h,i)=>{
+        const cls=i===0?'hl':'';
+        const verCls=h.version===1?'ver init':'ver';
+        tb.innerHTML+=`<tr class="${cls}"><td class="${verCls}">v${h.version}</td>
+          <td class="from" style="color:var(--dim)">${h.from}</td>
+          <td>${h.acc}</td><td>${h.prec}</td><td>${h.rec}</td><td>${h.f1}</td></tr>`;
+      });
+    }
+
+    if(s.split_summary && document.getElementById('split-tbody').children.length===0){
+      const sp=s.split_summary;
+      [['Set-1','Main Model',sp.set1],['Set-2','Company-1',sp.set2],['Set-3','Company-2',sp.set3]].forEach(([n,p,d])=>{
+        document.getElementById('split-tbody').innerHTML+=
+          `<tr><td>${n}</td><td style="color:var(--dim)">${p}</td>
+           <td>${d.train.toLocaleString()}</td><td>${d.test.toLocaleString()}</td>
+           <td>${d.c0.toLocaleString()}</td><td style="color:var(--red)">${d.c1.toLocaleString()}</td></tr>`;
+      });
+      document.getElementById('split-block').style.display='block';
+    }
+  });
+}
+
+// Persistent SSE listener — re-connects after each round
+function listenAgg(){
+  const el=document.getElementById('log-agg');
+  const es=new EventSource('/stream/aggregate');
+  es.onmessage=e=>{
+    const d=JSON.parse(e.data);
+    if(d.msg==='__PING__') return;
+    if(d.msg==='__DONE__'){ es.close(); setTimeout(listenAgg,1500); return; }
+    const s=document.createElement('span'); s.className=`ll ${d.kind}`; s.textContent=d.msg;
+    el.appendChild(s); el.appendChild(document.createElement('br')); el.scrollTop=el.scrollHeight;
+    refreshStatus();
+  };
+  es.onerror=()=>{ es.close(); setTimeout(listenAgg,3000); };
+}
+
+// Step 1 & 2 auto-runs on server start — no manual trigger needed
+
+refreshStatus();
+setInterval(refreshStatus,3000);
+listenAgg();
+</script>
+</body>
+</html>

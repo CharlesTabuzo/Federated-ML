@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: fl-main-server
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python main_server/app.py
+    # Render assigns PORT automatically — app reads it from env
+    disk:
+      name: fl-data
+      mountPath: /opt/render/project/src/main_server
+      sizeGB: 1
+      # Persistent disk keeps models/ and splits/ across redeploys.
+      # data.csv is in the repo so it's also always present here.
