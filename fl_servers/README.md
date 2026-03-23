@@ -43,7 +43,7 @@ This means Render will auto-train immediately on first deploy — no manual uplo
 
 Render sets `PORT` automatically — the app reads it from the environment.
 On first boot, `_auto_train()` fires and trains the model.
-Your public URL will look like: `https://fl-main-server.onrender.com`
+Your public URL will look like: `https://federated-ml-1.onrender.com`
 
 ---
 
