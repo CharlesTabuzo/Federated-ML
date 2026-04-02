@@ -64,7 +64,12 @@ python company1_server\app.py
 
 **Windows (PowerShell):**
 ```powershell
-$env:MAIN_SERVER_URL="https://fl-main-server.onrender.com"
+Company 1:
+$env:MAIN_SERVER_URL="https://federated-ml-1.onrender.com"
 python company1_server\app.py
+
+Company 2:
+$env:MAIN_SERVER_URL="https://federated-ml-1.onrender.com"
+python company2_server\app.py
 ```
 
